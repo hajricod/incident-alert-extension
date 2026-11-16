@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <style>
     body {
-      width: 360px;
+      width: 380px;
       margin: 0;
       padding: 14px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -34,10 +34,15 @@
       cursor: pointer;
     }
     button:hover { background: #1d4ed8; }
+    button:disabled {
+      background: #475569;
+      cursor: not-allowed;
+    }
     button.secondary {
       background: #334155;
       margin-left: 4px;
     }
+    button.secondary:hover { background: #475569; }
     .card {
       background: #1e293b;
       padding: 10px;
@@ -45,10 +50,17 @@
       margin-bottom: 10px;
     }
     .toggles {
-      display: flex;
-      gap: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
       font-size: 12px;
       margin-bottom: 8px;
+    }
+    .toggles label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
     }
     input[type="text"] {
       width: 100%;
@@ -69,26 +81,39 @@
       justify-content: space-between;
     }
     .feed {
-      max-height: 260px;
+      max-height: 320px;
       overflow-y: auto;
+      padding-right: 2px;
     }
     .item {
       background: #1e293b;
-      padding: 8px 10px;
       border-radius: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       border-left: 3px solid #38bdf8;
+      overflow: hidden;
+    }
+    .item-thumb {
+      width: 100%;
+      height: 130px;
+      object-fit: cover;
+      display: block;
+      background: #0f172a;
+      border-bottom: 1px solid #334155;
+    }
+    .item-body {
+      padding: 8px 10px;
     }
     .item-meta {
       font-size: 10px;
       color: #94a3b8;
-      margin-bottom: 3px;
+      margin-bottom: 4px;
     }
     .item a {
       color: #f1f5f9;
       text-decoration: none;
       font-size: 12px;
       font-weight: 500;
+      line-height: 1.35;
       display: block;
     }
     .item a:hover { color: #38bdf8; }
@@ -111,8 +136,8 @@
 
   <div class="card">
     <div class="toggles">
-      <label><input type="checkbox" id="srcCisa" checked /> CISA</label>
-      <label><input type="checkbox" id="srcHn" checked /> Hacker News</label>
+      <label><input type="checkbox" id="srcCisa" checked /> CISA Advisories</label>
+      <label><input type="checkbox" id="srcThn" checked /> The Hacker News</label>
       <label><input type="checkbox" id="srcDevto" checked /> DEV Security</label>
     </div>
     <input type="text" id="keywordsInput" placeholder="Filter keywords (e.g. ransomware, cve, linux)..." />

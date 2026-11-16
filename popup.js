@@ -10,12 +10,13 @@ async function loadDashboard() {
   const data = await chrome.storage.local.get(["alertHistory", "settings", "lastChecked"]);
 
   const settings = data.settings || {
-    enabledSources: { cisa: true, hn: true, devto: true },
+    enabledSources: { cisa: true, thn: true, devto: true },
     keywords: ""
   };
 
   document.getElementById("srcCisa").checked = settings.enabledSources.cisa !== false;
-  document.getElementById("srcHn").checked = settings.enabledSources.hn !== false;
+  document.getElementById("srcThn").checked = settings.enabledSources.thn !== false;
+
   document.getElementById("srcDevto").checked = settings.enabledSources.devto !== false;
   document.getElementById("keywordsInput").value = settings.keywords || "";
   document.getElementById("lastChecked").textContent = `Last checked: ${data.lastChecked || "Just now"}`;
@@ -33,13 +34,40 @@ function renderFeed(items) {
   }
 
   for (const item of items) {
-    const div = document.createElement("div");
-    div.className = "item";
-    div.innerHTML = `
-      <div class="item-meta">${item.source} • ${item.time}</div>
-      <a href="${item.link}" target="_blank" rel="noopener noreferrer">${item.title}</a>
-    `;
-    feedList.appendChild(div);
+    const card = document.createElement("div");
+    card.className = "item";
+
+    // Render cover image if present and valid HTTP(S) URL
+    if (item.image && item.image.startsWith("http")) {
+      const img = document.createElement("img");
+      img.className = "item-thumb";
+      img.src = item.image;
+      img.alt = item.source;
+      img.loading = "lazy";
+      // Hide image element cleanly if remote server blocks hotlinking
+      img.addEventListener("error", () => {
+        img.remove();
+      });
+      card.appendChild(img);
+    }
+
+    const body = document.createElement("div");
+    body.className = "item-body";
+
+    const meta = document.createElement("div");
+    meta.className = "item-meta";
+    meta.textContent = `${item.source} • ${item.time}`;
+
+    const link = document.createElement("a");
+    link.href = item.link;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = item.title;
+
+    body.appendChild(meta);
+    body.appendChild(link);
+    card.appendChild(body);
+    feedList.appendChild(card);
   }
 }
 
@@ -47,7 +75,7 @@ async function saveSettings() {
   const settings = {
     enabledSources: {
       cisa: document.getElementById("srcCisa").checked,
-      hn: document.getElementById("srcHn").checked,
+      thn: document.getElementById("srcThn").checked,
       devto: document.getElementById("srcDevto").checked
     },
     keywords: document.getElementById("keywordsInput").value
@@ -64,7 +92,6 @@ function triggerManualScan() {
   btn.textContent = "Scanning...";
   btn.disabled = true;
 
-  // Clear seenLinks so Check Now fetches the latest top items fresh
   chrome.storage.local.remove("seenLinks", () => {
     chrome.runtime.sendMessage({ type: "SCAN_NOW" }, () => {
       btn.textContent = "Check Now";
