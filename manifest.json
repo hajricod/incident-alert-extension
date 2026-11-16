@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Instant Incident Alerter",
+  "version": "2.0",
+  "description": "Monitors official APIs and RSS feeds for instant alerts.",
+  "icons": {
+    "48": "icon.png"
+  },
+  "permissions": [
+    "alarms",
+    "notifications",
+    "storage",
+    "offscreen"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}
