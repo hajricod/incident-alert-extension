@@ -8,14 +8,6 @@ const SOURCES = [
     path: "/sites/default/files/feeds/known_exploited_vulnerabilities.json"
   },
   {
-    id: "hn",
-    name: "Hacker News Latest",
-    type: "hn-json",
-    protocol: "https:",
-    host: "hacker-news" + ".firebaseio.com",
-    path: "/v0/newstories.json"
-  },
-  {
     id: "devto",
     name: "DEV Security News",
     type: "devto-json",
