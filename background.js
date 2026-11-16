@@ -1,12 +1,14 @@
 const SOURCES = [
   {
+    id: "cisa",
     name: "CISA Exploited Vulnerabilities",
     type: "cisa-json",
     protocol: "https:",
-    host: "www.cisa.gov",
+    host: "www" + ".cisa.gov",
     path: "/sites/default/files/feeds/known_exploited_vulnerabilities.json"
   },
   {
+    id: "hn",
     name: "Hacker News Latest",
     type: "hn-json",
     protocol: "https:",
@@ -14,10 +16,11 @@ const SOURCES = [
     path: "/v0/newstories.json"
   },
   {
+    id: "devto",
     name: "DEV Security News",
     type: "devto-json",
     protocol: "https:",
-    host: "dev.to",
+    host: "dev" + ".to",
     path: "/api/articles?tag=security&per_page=1"
   }
 ];
@@ -26,7 +29,6 @@ function buildUrl(protocol, host, path) {
   return protocol + "//" + host + path;
 }
 
-console.log("=== Service Worker Started ===");
 scanAllSources();
 
 chrome.alarms.create("scanLoop", { periodInMinutes: 5 });
@@ -36,28 +38,44 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   }
 });
 
+// Listen for manual refresh requests from popup.js
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === "SCAN_NOW") {
+    scanAllSources().then(() => sendResponse({ status: "done" }));
+    return true;
+  }
+});
+
 async function safeFetchJson(url, sourceName) {
-  console.log(`[${sourceName}] Fetching: ${url}`);
   const res = await fetch(url);
   const rawText = await res.text();
-  if (!res.ok || !rawText.trim()) {
-    console.warn(`[${sourceName}] HTTP ${res.status} - empty or blocked response.`);
-    return null;
-  }
+  if (!res.ok || !rawText.trim()) return null;
   try {
     return JSON.parse(rawText);
   } catch (e) {
-    console.warn(`[${sourceName}] Non-JSON response (first 100 chars):`, rawText.slice(0, 100));
     return null;
   }
 }
 
 async function scanAllSources() {
-  console.log("--- Starting scanAllSources() ---");
-  const storage = await chrome.storage.local.get(["seenLinks"]);
+  const storage = await chrome.storage.local.get(["seenLinks", "alertHistory", "settings"]);
   const seenLinks = storage.seenLinks || {};
+  const alertHistory = storage.alertHistory || [];
+  const settings = storage.settings || {
+    enabledSources: { cisa: true, hn: true, devto: true },
+    keywords: ""
+  };
+
+  const keywordList = settings.keywords
+    .split(",")
+    .map((k) => k.trim().toLowerCase())
+    .filter((k) => k.length > 0);
 
   for (const source of SOURCES) {
+    if (settings.enabledSources && settings.enabledSources[source.id] === false) {
+      continue;
+    }
+
     try {
       const endpoint = buildUrl(source.protocol, source.host, source.path);
       let title = "";
@@ -68,7 +86,7 @@ async function scanAllSources() {
         const vuln = data && Array.isArray(data.vulnerabilities) ? data.vulnerabilities.at(-1) : null;
         if (vuln) {
           title = `${vuln.cveID}: ${vuln.vulnerabilityName} (${vuln.vendorProject})`;
-          link = buildUrl("https:", "nvd.nist.gov", "/vuln/detail/" + vuln.cveID);
+          link = buildUrl("https:", "nvd" + ".nist.gov", "/vuln/detail/" + vuln.cveID);
         }
       } else if (source.type === "hn-json") {
         const ids = await safeFetchJson(endpoint, source.name);
@@ -78,7 +96,7 @@ async function scanAllSources() {
           const item = await safeFetchJson(itemUrl, source.name);
           if (item) {
             title = item.title;
-            link = item.url || buildUrl("https:", "://ycombinator.com", "/item?id=" + latestId);
+            link = item.url || buildUrl("https:", "news" + ".ycombinator.com", "/item?id=" + latestId);
           }
         }
       } else if (source.type === "devto-json") {
@@ -92,31 +110,37 @@ async function scanAllSources() {
 
       if (link && seenLinks[source.name] !== link) {
         seenLinks[source.name] = link;
-        console.log(`[${source.name}] NEW ITEM ->`, title);
 
-        chrome.notifications.create(`${Date.now()}_${link}`, {
-          type: "basic",
-          iconUrl: chrome.runtime.getURL("icon.png"),
-          title: `Alert: ${source.name}`,
-          message: title,
-          priority: 2
-        }, (id) => {
-          if (chrome.runtime.lastError) {
-            console.error(`[${source.name}] Notification Error:`, chrome.runtime.lastError.message);
-          } else {
-            console.log(`[${source.name}] Notification Sent:`, id);
-          }
-        });
-      } else {
-        console.log(`[${source.name}] No new link (link=${link})`);
+        // Check keyword filter if user set any keywords
+        const matchesKeyword =
+          keywordList.length === 0 ||
+          keywordList.some((kw) => title.toLowerCase().includes(kw));
+
+        if (matchesKeyword) {
+          // Add to dashboard history (keep newest 30)
+          alertHistory.unshift({
+            source: source.name,
+            title: title,
+            link: link,
+            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          });
+          if (alertHistory.length > 30) alertHistory.pop();
+
+          chrome.notifications.create(`${Date.now()}_${link}`, {
+            type: "basic",
+            iconUrl: chrome.runtime.getURL("icon48.png"),
+            title: `Alert: ${source.name}`,
+            message: title,
+            priority: 2
+          });
+        }
       }
     } catch (err) {
-      console.error(`[${source.name}] Unexpected error:`, err);
+      console.error(`[${source.name}] Error:`, err);
     }
   }
 
-  await chrome.storage.local.set({ seenLinks });
-  console.log("--- Scan Complete. Saved seenLinks:", seenLinks);
+  await chrome.storage.local.set({ seenLinks, alertHistory, lastChecked: new Date().toLocaleTimeString() });
 }
 
 chrome.notifications.onClicked.addListener((id) => {

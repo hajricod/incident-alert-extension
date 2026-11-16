@@ -1,19 +1,35 @@
 {
   "manifest_version": 3,
   "name": "Instant Incident Alerter",
-  "version": "2.0",
-  "description": "Monitors official APIs and RSS feeds for instant alerts.",
-  "icons": {
-    "48": "icon.png"
+  "version": "2.2",
+  "description": "Monitors official APIs and feeds for instant alerts with a popup dashboard.",
+    "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    },
+    "default_title": "Incident Alerter Dashboard"
   },
   "permissions": [
     "alarms",
     "notifications",
-    "storage",
-    "offscreen"
+    "storage"
   ],
   "host_permissions": [
     "<all_urls>"
+  ],
+ "web_accessible_resources": [
+    {
+      "resources": ["icon48.png"],
+      "matches": ["<all_urls>"]
+    }
   ],
   "background": {
     "service_worker": "background.js"
