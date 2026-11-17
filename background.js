@@ -193,12 +193,13 @@ async function showAlertNotification(sourceName, title, link, imageUrl) {
     } catch (err) {
       console.warn(`[${sourceName}] Banner image skipped, falling back to basic.`);
     }
-  }
+  } else {
 
-  try {
-    await chrome.notifications.create(`${Date.now()}_${link}`, baseOptions);
-  } catch (err) {
-    console.error(`[${sourceName}] Notification failed:`, err);
+    try {
+      await chrome.notifications.create(`${Date.now()}_${link}`, baseOptions);
+    } catch (err) {
+      console.error(`[${sourceName}] Notification failed:`, err);
+    }
   }
 }
 
