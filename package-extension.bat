@@ -1,8 +1,9 @@
 @echo off
 setlocal
 
-set "PACKAGE_DIR=%~dp0instant-incident-alerter"
-set "ZIP_PATH=%~dp0instant-incident-alerter.zip"
+set "SOURCE_DIR=%~dp0"
+set "PACKAGE_DIR=%~dp0incident-alerter"
+set "ZIP_PATH=%~dp0incident-alerter.zip"
 
 if not exist "%PACKAGE_DIR%" mkdir "%PACKAGE_DIR%"
 if errorlevel 1 (
@@ -22,7 +23,7 @@ for %%F in (manifest.json background.js popup.html popup.js icon16.png icon48.pn
   )
 )
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$files = @('manifest.json', 'background.js', 'popup.html', 'popup.js', 'icon16.png', 'icon48.png', 'icon128.png') | ForEach-Object { Join-Path $env:PACKAGE_DIR $_ }; Compress-Archive -Path $files -DestinationPath $env:ZIP_PATH -Force"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; try { $files = @('manifest.json', 'background.js', 'popup.html', 'popup.js', 'icon16.png', 'icon48.png', 'icon128.png') | ForEach-Object { Join-Path $env:SOURCE_DIR $_ }; Compress-Archive -Path $files -DestinationPath $env:ZIP_PATH -Force; exit 0 } catch { Write-Error $_; exit 1 }"
 if errorlevel 1 (
   echo Failed to create the ZIP archive.
   exit /b 1

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Instant Incident Alerter",
+  "name": "Incident Alerter",
   "version": "2.2",
-  "description": "Monitors official APIs and feeds for instant alerts with a popup dashboard.",
+  "description": "Incident Alerter: Get CISA vulnerability alerts and security news from DEV.to and The Hacker News, filtered your way.",
     "icons": {
     "16": "icon16.png",
     "48": "icon48.png",
