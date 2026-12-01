@@ -38,3 +38,7 @@ For each extension update, increase the `version` in `manifest.json`, then run t
 ## Privacy policy
 
 See [privacy-policy.html](privacy-policy.html). To use it in the Web Store, publish it at a publicly accessible URL, such as with GitHub Pages, and enter that URL in the Privacy policy field.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE). Replace `[Copyright holder]` in the license file with your name or organization before publishing.

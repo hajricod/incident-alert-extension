@@ -11,7 +11,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-for %%F in (manifest.json background.js popup.html popup.js icon16.png icon48.png icon128.png) do (
+for %%F in (manifest.json background.js popup.html popup.js icon16.png icon48.png icon128.png LICENSE) do (
   if not exist "%~dp0%%F" (
     echo Missing required file: %%F
     exit /b 1
@@ -23,7 +23,7 @@ for %%F in (manifest.json background.js popup.html popup.js icon16.png icon48.pn
   )
 )
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; try { $files = @('manifest.json', 'background.js', 'popup.html', 'popup.js', 'icon16.png', 'icon48.png', 'icon128.png') | ForEach-Object { Join-Path $env:SOURCE_DIR $_ }; Compress-Archive -Path $files -DestinationPath $env:ZIP_PATH -Force; exit 0 } catch { Write-Error $_; exit 1 }"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; try { $files = @('manifest.json', 'background.js', 'popup.html', 'popup.js', 'icon16.png', 'icon48.png', 'icon128.png', 'LICENSE') | ForEach-Object { Join-Path $env:SOURCE_DIR $_ }; Compress-Archive -Path $files -DestinationPath $env:ZIP_PATH -Force; exit 0 } catch { Write-Error $_; exit 1 }"
 if errorlevel 1 (
   echo Failed to create the ZIP archive.
   exit /b 1
