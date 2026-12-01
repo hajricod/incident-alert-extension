@@ -23,13 +23,9 @@
     "storage"
   ],
   "host_permissions": [
-    "<all_urls>"
-  ],
- "web_accessible_resources": [
-    {
-      "resources": ["icon48.png"],
-      "matches": ["<all_urls>"]
-    }
+    "https://www.cisa.gov/*",
+    "https://dev.to/*",
+    "https://feeds.feedburner.com/*"
   ],
   "background": {
     "service_worker": "background.js"
