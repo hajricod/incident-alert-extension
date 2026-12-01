@@ -41,4 +41,4 @@ See [privacy-policy.html](privacy-policy.html). To use it in the Web Store, publ
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE). Replace `[Copyright holder]` in the license file with your name or organization before publishing.
+This project is licensed under the [MIT License](LICENSE). Copyright (c) 2026 hajricod.
