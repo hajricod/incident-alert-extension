@@ -92,12 +92,10 @@ function triggerManualScan() {
   btn.textContent = "Scanning...";
   btn.disabled = true;
 
-  chrome.storage.local.remove("seenLinks", () => {
-    chrome.runtime.sendMessage({ type: "SCAN_NOW" }, () => {
-      btn.textContent = "Check Now";
-      btn.disabled = false;
-      loadDashboard();
-    });
+  chrome.runtime.sendMessage({ type: "SCAN_NOW" }, () => {
+    btn.textContent = "Check Now";
+    btn.disabled = false;
+    loadDashboard();
   });
 }
 
