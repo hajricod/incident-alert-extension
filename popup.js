@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("saveBtn").addEventListener("click", saveSettings);
   document.getElementById("scanBtn").addEventListener("click", triggerManualScan);
   document.getElementById("clearBtn").addEventListener("click", clearHistory);
+  document.getElementById("resetBtn").addEventListener("click", resetExtension);
 });
 
 async function loadDashboard() {
@@ -102,4 +103,59 @@ function triggerManualScan() {
 async function clearHistory() {
   await chrome.storage.local.set({ alertHistory: [] });
   renderFeed([]);
+}
+
+async function resetExtension() {
+  if (!window.confirm("Reset Incident Alerter to fresh-install defaults? This clears all saved extension data and refreshes the feeds.")) {
+    return;
+  }
+
+  const resetBtn = document.getElementById("resetBtn");
+  const scanBtn = document.getElementById("scanBtn");
+  const message = document.getElementById("saveMsg");
+  let storageCleared = false;
+
+  resetBtn.disabled = true;
+  scanBtn.disabled = true;
+  resetBtn.textContent = "Resetting...";
+  message.textContent = "Resetting and checking feeds...";
+  message.style.color = "#94a3b8";
+
+  try {
+    await chrome.storage.local.clear();
+    storageCleared = true;
+
+    const response = await new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ type: "RESET_SCAN" }, (result) => {
+        const runtimeError = chrome.runtime.lastError;
+        if (runtimeError) {
+          reject(new Error(runtimeError.message));
+        } else if (result && result.status === "error") {
+          reject(new Error(result.error));
+        } else {
+          resolve(result);
+        }
+      });
+    });
+
+    await loadDashboard();
+    if (response && response.status === "partial") {
+      message.style.color = "#fbbf24";
+      message.textContent = "Some feeds were unavailable.";
+    } else {
+      message.textContent = "";
+    }
+  } catch (err) {
+    if (storageCleared) {
+      await loadDashboard();
+    }
+    message.style.color = "#fca5a5";
+    message.textContent = storageCleared
+      ? `Reset, but the scan failed: ${err.message}`
+      : `Reset failed: ${err.message}`;
+  } finally {
+    resetBtn.disabled = false;
+    scanBtn.disabled = false;
+    resetBtn.textContent = "Reset Extension";
+  }
 }

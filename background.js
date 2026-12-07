@@ -26,23 +26,24 @@ const SOURCES = [
 ];
 
 const MAX_ITEMS_PER_SOURCE = 10;
+let scanQueue = Promise.resolve();
 
 function buildUrl(protocol, host, path) {
   return protocol + "//" + host + path;
 }
 
-scanAllSources();
+enqueueScan().catch((err) => console.error("Startup scan failed:", err));
 
 chrome.alarms.create("scanLoop", { periodInMinutes: 5 });
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "scanLoop") {
-    scanAllSources();
+    enqueueScan().catch((err) => console.error("Scheduled scan failed:", err));
   }
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.type === "SCAN_NOW") {
-    scanAllSources()
+  if (message.type === "SCAN_NOW" || message.type === "RESET_SCAN") {
+    enqueueScan({ notifyLatestOnReset: message.type === "RESET_SCAN" })
       .then((result) => sendResponse(result))
       .catch((err) => {
         console.error("Scan failed:", err);
@@ -54,6 +55,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 });
+
+function enqueueScan(options = {}) {
+  const scan = scanQueue.then(() => scanAllSources(options));
+  scanQueue = scan.catch(() => {});
+  return scan;
+}
 
 async function safeFetchJson(url) {
   const res = await fetch(url);
@@ -111,7 +118,7 @@ function createAlertHistoryItem(source, item) {
   };
 }
 
-async function scanAllSources() {
+async function scanAllSources({ notifyLatestOnReset = false } = {}) {
   const storage = await chrome.storage.local.get([
     "seenLinks",
     "alertHistory",
@@ -224,6 +231,14 @@ async function scanAllSources() {
         seenLinks[source.name] = uniqueItems[0].link;
         backfilledSources[source.id] = true;
         markSourceChecked(sourceStatuses, source);
+        if (notifyLatestOnReset && matchesKeyword(uniqueItems[0].title, keywordList)) {
+          await showAlertNotification(
+            source.name,
+            uniqueItems[0].title,
+            uniqueItems[0].link,
+            uniqueItems[0].image
+          );
+        }
         continue;
       }
 
@@ -236,13 +251,27 @@ async function scanAllSources() {
           : uniqueItems.slice(0, 1);
       seenLinks[source.name] = uniqueItems[0].link;
 
+      const notifiedLinks = new Set();
       for (const item of newItems.reverse()) {
         if (matchesKeyword(item.title, keywordList)) {
           alertHistory.unshift(createAlertHistoryItem(source, item));
           if (alertHistory.length > 30) alertHistory.pop();
 
           await showAlertNotification(source.name, item.title, item.link, item.image);
+          notifiedLinks.add(item.link);
         }
+      }
+      if (
+        notifyLatestOnReset &&
+        !notifiedLinks.has(uniqueItems[0].link) &&
+        matchesKeyword(uniqueItems[0].title, keywordList)
+      ) {
+        await showAlertNotification(
+          source.name,
+          uniqueItems[0].title,
+          uniqueItems[0].link,
+          uniqueItems[0].image
+        );
       }
       markSourceChecked(sourceStatuses, source);
     } catch (err) {

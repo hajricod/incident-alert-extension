@@ -43,6 +43,12 @@
       margin-left: 4px;
     }
     button.secondary:hover { background: #475569; }
+    button.danger {
+      background: #b91c1c;
+      margin-top: 6px;
+      width: 100%;
+    }
+    button.danger:hover { background: #991b1b; }
     .card {
       background: #1e293b;
       padding: 10px;
@@ -142,6 +148,7 @@
     </div>
     <input type="text" id="keywordsInput" placeholder="Filter keywords (e.g. ransomware, cve, linux)..." />
     <button id="saveBtn" style="width: 100%;">Save Filters</button>
+    <button id="resetBtn" class="danger">Reset Extension</button>
   </div>
 
   <div class="status">
