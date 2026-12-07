@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Incident Alerter",
-  "version": "2.2",
+  "version": "2.3",
   "description": "Incident Alerter: Get CISA vulnerability alerts and security news from DEV.to and The Hacker News, filtered your way.",
     "icons": {
     "16": "icon16.png",
