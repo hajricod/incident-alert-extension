@@ -199,25 +199,25 @@ async function showAlertNotification(sourceName, title, link, imageUrl) {
     message: title,
     priority: 2
   };
+  const notificationId = `${Date.now()}_${link}`;
 
   if (imageUrl) {
     try {
-      await chrome.notifications.create(`${Date.now()}_${link}`, {
+      await chrome.notifications.create(notificationId, {
         ...baseOptions,
         type: "image",
         imageUrl: imageUrl
       });
       return;
     } catch (err) {
-      console.warn(`[${sourceName}] Banner image skipped, falling back to basic.`);
+      console.warn(`[${sourceName}] Banner image skipped, falling back to basic.`, err);
     }
-  } else {
+  }
 
-    try {
-      await chrome.notifications.create(`${Date.now()}_${link}`, baseOptions);
-    } catch (err) {
-      console.error(`[${sourceName}] Notification failed:`, err);
-    }
+  try {
+    await chrome.notifications.create(notificationId, baseOptions);
+  } catch (err) {
+    console.error(`[${sourceName}] Notification failed:`, err);
   }
 }
 
