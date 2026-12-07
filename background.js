@@ -42,19 +42,34 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === "SCAN_NOW") {
-    scanAllSources().then(() => sendResponse({ status: "done" }));
+    scanAllSources()
+      .then((result) => sendResponse(result))
+      .catch((err) => {
+        console.error("Scan failed:", err);
+        sendResponse({
+          status: "error",
+          error: err instanceof Error ? err.message : String(err)
+        });
+      });
     return true;
   }
 });
 
 async function safeFetchJson(url) {
   const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+
   const rawText = await res.text();
-  if (!res.ok || !rawText.trim()) return null;
+  if (!rawText.trim()) {
+    throw new Error("Empty response");
+  }
+
   try {
     return JSON.parse(rawText);
-  } catch (e) {
-    return null;
+  } catch (err) {
+    throw new Error("Invalid JSON response");
   }
 }
 
@@ -97,10 +112,17 @@ function createAlertHistoryItem(source, item) {
 }
 
 async function scanAllSources() {
-  const storage = await chrome.storage.local.get(["seenLinks", "alertHistory", "settings", "backfilledSources"]);
+  const storage = await chrome.storage.local.get([
+    "seenLinks",
+    "alertHistory",
+    "settings",
+    "backfilledSources",
+    "sourceStatuses"
+  ]);
   const seenLinks = storage.seenLinks || {};
   const alertHistory = storage.alertHistory || [];
   const backfilledSources = storage.backfilledSources || {};
+  const sourceStatuses = storage.sourceStatuses || {};
   const settings = storage.settings || {
     enabledSources: { cisa: true, hn: true, devto: true, thn: true },
     keywords: ""
@@ -122,15 +144,20 @@ async function scanAllSources() {
 
       if (source.type === "cisa-json") {
         const data = await safeFetchJson(endpoint);
-        items = data && Array.isArray(data.vulnerabilities)
-          ? data.vulnerabilities.slice(-MAX_ITEMS_PER_SOURCE).reverse().map((vuln) => ({
+        if (!data || !Array.isArray(data.vulnerabilities)) {
+          throw new Error("Invalid CISA feed format");
+        }
+        items = data.vulnerabilities
+          .slice(-MAX_ITEMS_PER_SOURCE).reverse().map((vuln) => ({
             title: `${vuln.cveID}: ${vuln.vulnerabilityName} (${vuln.vendorProject})`,
             link: buildUrl("https:", "nvd" + ".nist.gov", "/vuln/detail/" + vuln.cveID),
             image: ""
-          }))
-          : [];
+          }));
       } else if (source.type === "hn-json") {
         const ids = await safeFetchJson(endpoint);
+        if (!Array.isArray(ids)) {
+          throw new Error("Invalid Hacker News feed format");
+        }
         const latestId = Array.isArray(ids) ? ids.at(0) : null;
         if (latestId) {
           const itemUrl = buildUrl("https:", "hacker-news" + ".firebaseio.com", "/v0/item/" + latestId + ".json");
@@ -145,19 +172,27 @@ async function scanAllSources() {
         }
       } else if (source.type === "devto-json") {
         const articles = await safeFetchJson(endpoint);
-        items = Array.isArray(articles)
-          ? articles.slice(0, MAX_ITEMS_PER_SOURCE).map((article) => ({
+        if (!Array.isArray(articles)) {
+          throw new Error("Invalid DEV.to feed format");
+        }
+        items = articles
+          .slice(0, MAX_ITEMS_PER_SOURCE).map((article) => ({
             title: article.title,
             link: article.url,
             image: article.cover_image || ""
-          }))
-          : [];
+          }));
       } else if (source.type === "rss-xml") {
         const res = await fetch(endpoint, {
           headers: { "Accept": "application/rss+xml, application/xml, text/xml" }
         });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
         const xmlText = await res.text();
         items = parseRssItems(xmlText);
+        if (items.length === 0) {
+          throw new Error("No RSS items found");
+        }
       }
 
       const uniqueItems = items.filter((item, index) =>
@@ -167,7 +202,10 @@ async function scanAllSources() {
         item.link.trim() &&
         items.findIndex((candidate) => candidate.link === item.link) === index
       );
-      if (uniqueItems.length === 0) continue;
+      if (uniqueItems.length === 0) {
+        markSourceChecked(sourceStatuses, source);
+        continue;
+      }
 
       if (backfilledSources[source.id] !== true) {
         const existingEntries = new Set(
@@ -185,6 +223,7 @@ async function scanAllSources() {
 
         seenLinks[source.name] = uniqueItems[0].link;
         backfilledSources[source.id] = true;
+        markSourceChecked(sourceStatuses, source);
         continue;
       }
 
@@ -205,8 +244,16 @@ async function scanAllSources() {
           await showAlertNotification(source.name, item.title, item.link, item.image);
         }
       }
+      markSourceChecked(sourceStatuses, source);
     } catch (err) {
       console.error(`[${source.name}] Error:`, err);
+      const previousStatus = sourceStatuses[source.id];
+      sourceStatuses[source.id] = {
+        status: "error",
+        checkedAt: new Date().toISOString(),
+        lastSuccessAt: previousStatus && previousStatus.lastSuccessAt || null,
+        error: err instanceof Error ? err.message : String(err)
+      };
     }
   }
 
@@ -214,8 +261,31 @@ async function scanAllSources() {
     seenLinks,
     alertHistory,
     backfilledSources,
+    sourceStatuses,
     lastChecked: new Date().toLocaleTimeString()
   });
+
+  const failedSources = SOURCES
+    .filter((source) =>
+      !(settings.enabledSources && settings.enabledSources[source.id] === false) &&
+      sourceStatuses[source.id] && sourceStatuses[source.id].status === "error"
+    )
+    .map((source) => source.id);
+
+  return {
+    status: failedSources.length > 0 ? "partial" : "done",
+    failedSources
+  };
+}
+
+function markSourceChecked(sourceStatuses, source) {
+  const checkedAt = new Date().toISOString();
+  sourceStatuses[source.id] = {
+    status: "success",
+    checkedAt,
+    lastSuccessAt: checkedAt,
+    error: ""
+  };
 }
 
 async function showAlertNotification(sourceName, title, link, imageUrl) {
