@@ -13,7 +13,7 @@ const SOURCES = [
     type: "devto-json",
     protocol: "https:",
     host: "dev" + ".to",
-    path: "/api/articles?tag=security&per_page=1"
+    path: "/api/articles?tag=security&per_page=10"
   },
   {
     id: "thn",
@@ -24,6 +24,8 @@ const SOURCES = [
     path: "/TheHackersNews"
   }
 ];
+
+const MAX_ITEMS_PER_SOURCE = 10;
 
 function buildUrl(protocol, host, path) {
   return protocol + "//" + host + path;
@@ -56,6 +58,29 @@ async function safeFetchJson(url) {
   }
 }
 
+function parseRssItems(xmlText) {
+  const itemBlocks = Array.from(
+    xmlText.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi),
+    (match) => match[1]
+  ).slice(0, MAX_ITEMS_PER_SOURCE);
+
+  return itemBlocks.map((itemBlock) => {
+    const readTag = (tagName) => {
+      const match = itemBlock.match(new RegExp(`<${tagName}\\b[^>]*>([\\s\\S]*?)<\\/${tagName}>`, "i"));
+      return match
+        ? match[1].replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, "$1").trim()
+        : "";
+    };
+    const imageMatch = itemBlock.match(/<(?:enclosure|media:content)\b[^>]*\burl=(["'])(.*?)\1[^>]*>/i);
+
+    return {
+      title: readTag("title"),
+      link: readTag("link"),
+      image: imageMatch ? imageMatch[2].trim() : ""
+    };
+  }).filter((item) => item.link);
+}
+
 async function scanAllSources() {
   const storage = await chrome.storage.local.get(["seenLinks", "alertHistory", "settings"]);
   const seenLinks = storage.seenLinks || {};
@@ -77,17 +102,17 @@ async function scanAllSources() {
 
     try {
       const endpoint = buildUrl(source.protocol, source.host, source.path);
-      let title = "";
-      let link = "";
-      let imageUrl = "";
+      let items = [];
 
       if (source.type === "cisa-json") {
         const data = await safeFetchJson(endpoint);
-        const vuln = data && Array.isArray(data.vulnerabilities) ? data.vulnerabilities.at(-1) : null;
-        if (vuln) {
-          title = `${vuln.cveID}: ${vuln.vulnerabilityName} (${vuln.vendorProject})`;
-          link = buildUrl("https:", "nvd" + ".nist.gov", "/vuln/detail/" + vuln.cveID);
-        }
+        items = data && Array.isArray(data.vulnerabilities)
+          ? data.vulnerabilities.slice(-MAX_ITEMS_PER_SOURCE).reverse().map((vuln) => ({
+            title: `${vuln.cveID}: ${vuln.vulnerabilityName} (${vuln.vendorProject})`,
+            link: buildUrl("https:", "nvd" + ".nist.gov", "/vuln/detail/" + vuln.cveID),
+            image: ""
+          }))
+          : [];
       } else if (source.type === "hn-json") {
         const ids = await safeFetchJson(endpoint);
         const latestId = Array.isArray(ids) ? ids.at(0) : null;
@@ -95,71 +120,64 @@ async function scanAllSources() {
           const itemUrl = buildUrl("https:", "hacker-news" + ".firebaseio.com", "/v0/item/" + latestId + ".json");
           const item = await safeFetchJson(itemUrl);
           if (item) {
-            title = item.title;
-            link = item.url || buildUrl("https:", "news" + ".ycombinator.com", "/item?id=" + latestId);
+            items = [{
+              title: item.title,
+              link: item.url || buildUrl("https:", "news" + ".ycombinator.com", "/item?id=" + latestId),
+              image: ""
+            }];
           }
         }
       } else if (source.type === "devto-json") {
         const articles = await safeFetchJson(endpoint);
-        const latest = Array.isArray(articles) ? articles.at(0) : null;
-        if (latest) {
-          title = latest.title;
-          link = latest.url;
-          imageUrl = latest.cover_image || "";
-        }
+        items = Array.isArray(articles)
+          ? articles.slice(0, MAX_ITEMS_PER_SOURCE).map((article) => ({
+            title: article.title,
+            link: article.url,
+            image: article.cover_image || ""
+          }))
+          : [];
       } else if (source.type === "rss-xml") {
         const res = await fetch(endpoint, {
           headers: { "Accept": "application/rss+xml, application/xml, text/xml" }
         });
         const xmlText = await res.text();
-        const itemStart = xmlText.indexOf("<item>");
-        const itemEnd = xmlText.indexOf("</item>", itemStart);
-        if (itemStart !== -1 && itemEnd !== -1) {
-          const itemBlock = xmlText.slice(itemStart, itemEnd);
-
-          const tStart = itemBlock.indexOf("<title>") + 7;
-          const tEnd = itemBlock.indexOf("</title>", tStart);
-          title = itemBlock.slice(tStart, tEnd).replace("<![CDATA[", "").replace("]]>", "").trim();
-
-          const lStart = itemBlock.indexOf("<link>") + 6;
-          const lEnd = itemBlock.indexOf("</link>", lStart);
-          link = itemBlock.slice(lStart, lEnd).trim();
-
-          const encIdx = itemBlock.indexOf("<enclosure");
-          const mediaIdx = itemBlock.indexOf("<media:content");
-          const imgTagIdx = encIdx !== -1 ? encIdx : mediaIdx;
-
-          if (imgTagIdx !== -1) {
-            const tagEnd = itemBlock.indexOf(">", imgTagIdx);
-            const imgTag = itemBlock.slice(imgTagIdx, tagEnd + 1);
-            const urlAttrIdx = imgTag.indexOf('url="');
-            if (urlAttrIdx !== -1) {
-              const urlStart = urlAttrIdx + 5;
-              const urlEnd = imgTag.indexOf('"', urlStart);
-              imageUrl = imgTag.slice(urlStart, urlEnd).trim();
-            }
-          }
-        }
+        items = parseRssItems(xmlText);
       }
 
-      if (link && seenLinks[source.name] !== link) {
-        seenLinks[source.name] = link;
+      const uniqueItems = items.filter((item, index) =>
+        typeof item.title === "string" &&
+        item.title.trim() &&
+        typeof item.link === "string" &&
+        item.link.trim() &&
+        items.findIndex((candidate) => candidate.link === item.link) === index
+      );
+      if (uniqueItems.length === 0) continue;
 
+      const previousLink = seenLinks[source.name];
+      const previousIndex = uniqueItems.findIndex((item) => item.link === previousLink);
+      const newItems = previousLink && previousIndex !== -1
+        ? uniqueItems.slice(0, previousIndex)
+        : previousLink
+          ? uniqueItems
+          : uniqueItems.slice(0, 1);
+      seenLinks[source.name] = uniqueItems[0].link;
+
+      for (const item of newItems.reverse()) {
         const matchesKeyword =
           keywordList.length === 0 ||
-          keywordList.some((kw) => title.toLowerCase().includes(kw));
+          keywordList.some((kw) => item.title.toLowerCase().includes(kw));
 
         if (matchesKeyword) {
           alertHistory.unshift({
             source: source.name,
-            title: title,
-            link: link,
-            image: imageUrl,
+            title: item.title,
+            link: item.link,
+            image: item.image,
             time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
           });
           if (alertHistory.length > 30) alertHistory.pop();
 
-          await showAlertNotification(source.name, title, link, imageUrl);
+          await showAlertNotification(source.name, item.title, item.link, item.image);
         }
       }
     } catch (err) {
