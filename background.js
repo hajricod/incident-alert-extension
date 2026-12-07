@@ -81,10 +81,26 @@ function parseRssItems(xmlText) {
   }).filter((item) => item.link);
 }
 
+function matchesKeyword(title, keywordList) {
+  return keywordList.length === 0 ||
+    keywordList.some((keyword) => title.toLowerCase().includes(keyword));
+}
+
+function createAlertHistoryItem(source, item) {
+  return {
+    source: source.name,
+    title: item.title,
+    link: item.link,
+    image: item.image,
+    time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+  };
+}
+
 async function scanAllSources() {
-  const storage = await chrome.storage.local.get(["seenLinks", "alertHistory", "settings"]);
+  const storage = await chrome.storage.local.get(["seenLinks", "alertHistory", "settings", "backfilledSources"]);
   const seenLinks = storage.seenLinks || {};
   const alertHistory = storage.alertHistory || [];
+  const backfilledSources = storage.backfilledSources || {};
   const settings = storage.settings || {
     enabledSources: { cisa: true, hn: true, devto: true, thn: true },
     keywords: ""
@@ -153,6 +169,25 @@ async function scanAllSources() {
       );
       if (uniqueItems.length === 0) continue;
 
+      if (backfilledSources[source.id] !== true) {
+        const existingEntries = new Set(
+          alertHistory.map((entry) => `${entry.source}\n${entry.link}`)
+        );
+
+        for (const item of uniqueItems.slice().reverse()) {
+          const entryKey = `${source.name}\n${item.link}`;
+          if (matchesKeyword(item.title, keywordList) && !existingEntries.has(entryKey)) {
+            alertHistory.unshift(createAlertHistoryItem(source, item));
+            existingEntries.add(entryKey);
+            if (alertHistory.length > 30) alertHistory.pop();
+          }
+        }
+
+        seenLinks[source.name] = uniqueItems[0].link;
+        backfilledSources[source.id] = true;
+        continue;
+      }
+
       const previousLink = seenLinks[source.name];
       const previousIndex = uniqueItems.findIndex((item) => item.link === previousLink);
       const newItems = previousLink && previousIndex !== -1
@@ -163,18 +198,8 @@ async function scanAllSources() {
       seenLinks[source.name] = uniqueItems[0].link;
 
       for (const item of newItems.reverse()) {
-        const matchesKeyword =
-          keywordList.length === 0 ||
-          keywordList.some((kw) => item.title.toLowerCase().includes(kw));
-
-        if (matchesKeyword) {
-          alertHistory.unshift({
-            source: source.name,
-            title: item.title,
-            link: item.link,
-            image: item.image,
-            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-          });
+        if (matchesKeyword(item.title, keywordList)) {
+          alertHistory.unshift(createAlertHistoryItem(source, item));
           if (alertHistory.length > 30) alertHistory.pop();
 
           await showAlertNotification(source.name, item.title, item.link, item.image);
@@ -185,7 +210,12 @@ async function scanAllSources() {
     }
   }
 
-  await chrome.storage.local.set({ seenLinks, alertHistory, lastChecked: new Date().toLocaleTimeString() });
+  await chrome.storage.local.set({
+    seenLinks,
+    alertHistory,
+    backfilledSources,
+    lastChecked: new Date().toLocaleTimeString()
+  });
 }
 
 async function showAlertNotification(sourceName, title, link, imageUrl) {
