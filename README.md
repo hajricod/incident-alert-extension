@@ -5,9 +5,9 @@ Incident Alerter is a Manifest V3 Chrome extension that checks selected security
 ## Features
 
 - Monitors CISA's Known Exploited Vulnerabilities data, DEV.to security articles, and The Hacker News RSS feed.
-- Enables or disables each source from the popup.
-- Filters alerts using comma-separated keywords.
+- Opens an in-popup settings view to enable or disable sources and set comma-separated keyword filters.
 - Shows recent alerts in the popup and lets you clear the alert history.
+- Resets extension settings and history from the settings view.
 - Stores source choices, keywords, and alert history locally in Chrome.
 
 ## Test in Chrome
@@ -15,7 +15,8 @@ Incident Alerter is a Manifest V3 Chrome extension that checks selected security
 1. Run `package-extension.bat` or use the repository folder directly.
 2. Open `chrome://extensions` in Chrome and enable **Developer mode**.
 3. Click **Load unpacked** and select the `incident-alerter` folder (or the repository root).
-4. Open the extension popup and choose **Check Now** to run a scan.
+4. Open the extension popup and choose **Check now** to run a scan.
+5. Choose the settings button in the popup to open the source and keyword filters; select **Close** to return to alerts.
 
 ## Create a ZIP package
 

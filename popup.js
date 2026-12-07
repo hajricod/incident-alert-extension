@@ -1,28 +1,58 @@
 document.addEventListener("DOMContentLoaded", () => {
   loadDashboard();
 
-  document.getElementById("saveBtn").addEventListener("click", saveSettings);
   document.getElementById("scanBtn").addEventListener("click", triggerManualScan);
   document.getElementById("clearBtn").addEventListener("click", clearHistory);
+  document.getElementById("settingsBtn").addEventListener("click", showSettings);
+  document.getElementById("settingsCloseBtn").addEventListener("click", showDashboard);
+  document.getElementById("saveBtn").addEventListener("click", saveSettings);
   document.getElementById("resetBtn").addEventListener("click", resetExtension);
 });
 
+async function showSettings() {
+  document.getElementById("dashboardView").hidden = true;
+  document.getElementById("dashboardActions").hidden = true;
+  document.getElementById("settingsView").hidden = false;
+  document.getElementById("settingsMessage").textContent = "";
+
+  try {
+    await loadSettings();
+    document.getElementById("settingsCloseBtn").focus();
+  } catch (err) {
+    showSettingsMessage(`Unable to load settings: ${err.message}`, true);
+  }
+}
+
+function showDashboard() {
+  document.getElementById("settingsView").hidden = true;
+  document.getElementById("dashboardView").hidden = false;
+  document.getElementById("dashboardActions").hidden = false;
+  document.getElementById("settingsBtn").focus();
+  loadDashboard();
+}
+
 async function loadDashboard() {
-  const data = await chrome.storage.local.get(["alertHistory", "settings", "lastChecked"]);
-
-  const settings = data.settings || {
-    enabledSources: { cisa: true, thn: true, devto: true },
-    keywords: ""
-  };
-
-  document.getElementById("srcCisa").checked = settings.enabledSources.cisa !== false;
-  document.getElementById("srcThn").checked = settings.enabledSources.thn !== false;
-
-  document.getElementById("srcDevto").checked = settings.enabledSources.devto !== false;
-  document.getElementById("keywordsInput").value = settings.keywords || "";
+  const data = await chrome.storage.local.get(["alertHistory", "lastChecked"]);
   document.getElementById("lastChecked").textContent = `Last checked: ${data.lastChecked || "Just now"}`;
 
   renderFeed(data.alertHistory || []);
+}
+
+async function loadSettings() {
+  const data = await chrome.storage.local.get("settings");
+  const settings = data.settings || {};
+  const enabledSources = settings.enabledSources || {};
+
+  document.getElementById("srcCisa").checked = enabledSources.cisa !== false;
+  document.getElementById("srcThn").checked = enabledSources.thn !== false;
+  document.getElementById("srcDevto").checked = enabledSources.devto !== false;
+  document.getElementById("keywordsInput").value = settings.keywords || "";
+}
+
+function showSettingsMessage(text, isError) {
+  const message = document.getElementById("settingsMessage");
+  message.style.color = isError ? "#fca5a5" : "#4ade80";
+  message.textContent = text;
 }
 
 function renderFeed(items) {
@@ -72,22 +102,6 @@ function renderFeed(items) {
   }
 }
 
-async function saveSettings() {
-  const settings = {
-    enabledSources: {
-      cisa: document.getElementById("srcCisa").checked,
-      thn: document.getElementById("srcThn").checked,
-      devto: document.getElementById("srcDevto").checked
-    },
-    keywords: document.getElementById("keywordsInput").value
-  };
-
-  await chrome.storage.local.set({ settings });
-  const msg = document.getElementById("saveMsg");
-  msg.textContent = "Saved!";
-  setTimeout(() => (msg.textContent = ""), 2000);
-}
-
 function triggerManualScan() {
   const btn = document.getElementById("scanBtn");
   btn.textContent = "Scanning...";
@@ -105,21 +119,41 @@ async function clearHistory() {
   renderFeed([]);
 }
 
+async function saveSettings() {
+  const saveBtn = document.getElementById("saveBtn");
+  saveBtn.disabled = true;
+  showSettingsMessage("Saving settings...", false);
+
+  try {
+    await chrome.storage.local.set({
+      settings: {
+        enabledSources: {
+          cisa: document.getElementById("srcCisa").checked,
+          thn: document.getElementById("srcThn").checked,
+          devto: document.getElementById("srcDevto").checked
+        },
+        keywords: document.getElementById("keywordsInput").value
+      }
+    });
+    showSettingsMessage("Settings saved.", false);
+  } catch (err) {
+    showSettingsMessage(`Unable to save settings: ${err.message}`, true);
+  } finally {
+    saveBtn.disabled = false;
+  }
+}
+
 async function resetExtension() {
   if (!window.confirm("Reset Incident Alerter to fresh-install defaults? This clears all saved extension data and refreshes the feeds.")) {
     return;
   }
 
+  const saveBtn = document.getElementById("saveBtn");
   const resetBtn = document.getElementById("resetBtn");
-  const scanBtn = document.getElementById("scanBtn");
-  const message = document.getElementById("saveMsg");
   let storageCleared = false;
-
+  saveBtn.disabled = true;
   resetBtn.disabled = true;
-  scanBtn.disabled = true;
-  resetBtn.textContent = "Resetting...";
-  message.textContent = "Resetting and checking feeds...";
-  message.style.color = "#94a3b8";
+  showSettingsMessage("Resetting and checking feeds...", false);
 
   try {
     await chrome.storage.local.clear();
@@ -138,24 +172,24 @@ async function resetExtension() {
       });
     });
 
+    await loadSettings();
     await loadDashboard();
     if (response && response.status === "partial") {
-      message.style.color = "#fbbf24";
-      message.textContent = "Some feeds were unavailable.";
+      showSettingsMessage("Some feeds were unavailable.", true);
     } else {
-      message.textContent = "";
+      showSettingsMessage("", false);
     }
   } catch (err) {
     if (storageCleared) {
+      await loadSettings();
       await loadDashboard();
     }
-    message.style.color = "#fca5a5";
-    message.textContent = storageCleared
-      ? `Reset, but the scan failed: ${err.message}`
-      : `Reset failed: ${err.message}`;
+    showSettingsMessage(
+      storageCleared ? `Reset, but the scan failed: ${err.message}` : `Reset failed: ${err.message}`,
+      true
+    );
   } finally {
+    saveBtn.disabled = false;
     resetBtn.disabled = false;
-    scanBtn.disabled = false;
-    resetBtn.textContent = "Reset Extension";
   }
 }

@@ -2,162 +2,366 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
-    body {
-      width: 380px;
-      margin: 0;
-      padding: 14px;
+    :root {
+      color-scheme: dark;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0f172a;
+      background: #0b1220;
       color: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      display: flex;
+      flex-direction: column;
+      width: 400px;
+      height: 600px;
+      overflow: hidden;
+      margin: 0;
+      padding: 16px;
+      background: radial-gradient(ellipse at top left, #172b46 0, #0b1220 48%);
     }
     header {
       display: flex;
-      justify-content: space-between;
+      flex: 0 0 auto;
       align-items: center;
-      border-bottom: 1px solid #1e293b;
-      padding-bottom: 10px;
-      margin-bottom: 12px;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #243247;
+    }
+    .brand {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      border-radius: 11px;
+      box-shadow: 0 4px 14px #0005;
     }
     h1 {
-      font-size: 15px;
       margin: 0;
-      color: #38bdf8;
+      color: #e8f4ff;
+      font-size: 15px;
+      letter-spacing: 0.01em;
+    }
+    .tagline {
+      margin: 3px 0 0;
+      color: #94a3b8;
+      font-size: 10px;
+    }
+    .header-actions {
+      display: flex;
+      flex: 0 0 auto;
+      gap: 6px;
     }
     button {
-      background: #2563eb;
-      color: white;
-      border: none;
-      padding: 6px 10px;
-      border-radius: 5px;
-      font-size: 12px;
+      display: inline-flex;
+      min-height: 34px;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 10px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: #1677d2;
+      color: #fff;
+      font: inherit;
+      font-size: 11px;
+      font-weight: 650;
       cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
     }
-    button:hover { background: #1d4ed8; }
+    button:hover:not(:disabled) { background: #2089e8; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 2px solid #7dd3fc;
+      outline-offset: 2px;
+    }
     button:disabled {
       background: #475569;
       cursor: not-allowed;
+      opacity: 0.75;
     }
     button.secondary {
-      background: #334155;
-      margin-left: 4px;
+      border-color: #334155;
+      background: #1b293c;
+      color: #d7e2ef;
     }
-    button.secondary:hover { background: #475569; }
+    button.secondary:hover:not(:disabled) {
+      border-color: #475d78;
+      background: #293a51;
+    }
     button.danger {
-      background: #b91c1c;
-      margin-top: 6px;
-      width: 100%;
+      border-color: #63333b;
+      background: transparent;
+      color: #fda4af;
     }
-    button.danger:hover { background: #991b1b; }
-    .card {
-      background: #1e293b;
-      padding: 10px;
-      border-radius: 6px;
-      margin-bottom: 10px;
+    button.danger:hover:not(:disabled) {
+      border-color: #a64b59;
+      background: #4a202b;
     }
-    .toggles {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px 10px;
-      font-size: 12px;
-      margin-bottom: 8px;
+    .icon-button {
+      width: 34px;
+      padding: 7px;
     }
-    .toggles label {
+    .icon-button svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 1.8;
+    }
+    main {
       display: flex;
-      align-items: center;
-      gap: 5px;
-      cursor: pointer;
-    }
-    input[type="text"] {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 6px 8px;
-      border-radius: 4px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 12px;
-      margin-bottom: 6px;
-    }
-    .status {
-      font-size: 11px;
-      color: #94a3b8;
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-    }
-    .feed {
-      max-height: 320px;
-      overflow-y: auto;
-      padding-right: 2px;
-    }
-    .item {
-      background: #1e293b;
-      border-radius: 6px;
-      margin-bottom: 10px;
-      border-left: 3px solid #38bdf8;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
       overflow: hidden;
     }
-    .item-thumb {
-      width: 100%;
-      height: 130px;
-      object-fit: cover;
-      display: block;
-      background: #0f172a;
-      border-bottom: 1px solid #334155;
+    .view {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
     }
-    .item-body {
-      padding: 8px 10px;
-    }
-    .item-meta {
+    .status {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 18px;
+      margin-bottom: 9px;
+      padding: 0 2px;
+      color: #91a1b6;
       font-size: 10px;
-      color: #94a3b8;
-      margin-bottom: 4px;
+    }
+    .feed-section {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+    }
+    h2 {
+      margin: 0;
+      color: #e2eaf5;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .feed-heading { flex: 0 0 auto; margin: 0 2px 8px; }
+    .feed {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 1px 3px 1px 1px;
+      scrollbar-color: #40536d #111c2c;
+      scrollbar-width: thin;
+    }
+    .item {
+      overflow: hidden;
+      margin-bottom: 9px;
+      border: 1px solid #26364b;
+      border-radius: 10px;
+      background: #142033;
+      transition: border-color 120ms ease, background-color 120ms ease;
+    }
+    .item:hover {
+      border-color: #3b5978;
+      background: #18283d;
+    }
+    .item-thumb {
+      display: block;
+      width: 100%;
+      height: 96px;
+      border-bottom: 1px solid #26364b;
+      background: #0b1524;
+      object-fit: cover;
+    }
+    .item-body { padding: 10px 11px; }
+    .item-meta {
+      margin-bottom: 5px;
+      color: #91a1b6;
+      font-size: 9px;
     }
     .item a {
-      color: #f1f5f9;
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 500;
-      line-height: 1.35;
       display: block;
+      color: #edf5ff;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.45;
+      text-decoration: none;
     }
-    .item a:hover { color: #38bdf8; }
+    .item a:hover { color: #7dd3fc; }
     .empty {
+      padding: 24px 14px;
+      border: 1px dashed #35465d;
+      border-radius: 10px;
+      background: #111c2c;
+      color: #a3b1c4;
+      font-size: 11px;
+      line-height: 1.5;
       text-align: center;
-      color: #64748b;
-      font-size: 12px;
-      padding: 20px 0;
+    }
+    .settings-heading {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .settings-intro {
+      margin: 5px 0 0;
+      color: #91a1b6;
+      font-size: 10px;
+    }
+    .settings-content {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px;
+      border: 1px solid #26364b;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #172438, #121d2e);
+    }
+    fieldset {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+      margin: 0 0 14px;
+      padding: 0;
+      border: 0;
+    }
+    legend,
+    .field-label {
+      width: 100%;
+      margin-bottom: 7px;
+      color: #bdc9d8;
+      font-size: 10px;
+      font-weight: 650;
+    }
+    fieldset label {
+      display: flex;
+      min-height: 34px;
+      align-items: center;
+      gap: 5px;
+      padding: 5px;
+      border: 1px solid #2c3c52;
+      border-radius: 8px;
+      background: #0e1929a6;
+      color: #d6e0ed;
+      font-size: 9px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      flex: 0 0 auto;
+      margin: 0;
+      accent-color: #38bdf8;
+    }
+    .field-label { display: block; }
+    input[type="text"] {
+      width: 100%;
+      min-height: 34px;
+      padding: 7px 9px;
+      border: 1px solid #33465f;
+      border-radius: 8px;
+      background: #0b1524;
+      color: #f8fafc;
+      font: inherit;
+      font-size: 11px;
+    }
+    input[type="text"]::placeholder { color: #718198; }
+    .help {
+      margin: 5px 0 14px;
+      color: #8191a7;
+      font-size: 9px;
+      line-height: 1.45;
+    }
+    .settings-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .settings-actions #saveBtn { flex: 1; }
+    #settingsMessage {
+      min-height: 14px;
+      margin: 9px 0 0;
+      color: #4ade80;
+      font-size: 10px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>Incident Alerter</h1>
-    <div>
-      <button id="scanBtn">Check Now</button>
-      <button id="clearBtn" class="secondary">Clear</button>
+    <div class="brand">
+      <img class="brand-icon" src="icon48.png" alt="" />
+      <div>
+        <h1>Incident Alerter</h1>
+        <p class="tagline">Security updates, filtered for you</p>
+      </div>
+    </div>
+    <div class="header-actions" id="dashboardActions">
+      <button id="scanBtn" type="button">Check now</button>
+      <button id="clearBtn" class="secondary" type="button" aria-label="Clear alert history" title="Clear alert history">Clear</button>
+      <button id="settingsBtn" class="secondary icon-button" type="button" aria-label="Open settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"></path>
+          <path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"></path>
+        </svg>
+      </button>
     </div>
   </header>
-
-  <div class="card">
-    <div class="toggles">
-      <label><input type="checkbox" id="srcCisa" checked /> CISA Advisories</label>
-      <label><input type="checkbox" id="srcThn" checked /> The Hacker News</label>
-      <label><input type="checkbox" id="srcDevto" checked /> DEV Security</label>
-    </div>
-    <input type="text" id="keywordsInput" placeholder="Filter keywords (e.g. ransomware, cve, linux)..." />
-    <button id="saveBtn" style="width: 100%;">Save Filters</button>
-    <button id="resetBtn" class="danger">Reset Extension</button>
-  </div>
-
-  <div class="status">
-    <span id="lastChecked">Last checked: --</span>
-    <span id="saveMsg" style="color: #4ade80;"></span>
-  </div>
-
-  <div id="feedList" class="feed"></div>
-
+  <main>
+    <section id="dashboardView" class="view dashboard-view" aria-labelledby="feedHeading">
+      <div class="status">
+        <span id="lastChecked">Last checked: --</span>
+      </div>
+      <section class="feed-section" aria-labelledby="feedHeading">
+        <h2 id="feedHeading" class="feed-heading">Recent alerts</h2>
+        <div id="feedList" class="feed" role="region" aria-label="Recent alerts"></div>
+      </section>
+    </section>
+    <section id="settingsView" class="view settings-view" aria-labelledby="settingsHeading" hidden>
+      <div class="settings-heading">
+        <div>
+          <h2 id="settingsHeading">Settings</h2>
+          <p class="settings-intro">Choose feeds and topics for your alerts.</p>
+        </div>
+        <button id="settingsCloseBtn" class="secondary" type="button">Close</button>
+      </div>
+      <div class="settings-content">
+        <fieldset>
+          <legend>Monitor feeds</legend>
+          <label><input type="checkbox" id="srcCisa" checked /> CISA</label>
+          <label><input type="checkbox" id="srcThn" checked /> The Hacker News</label>
+          <label><input type="checkbox" id="srcDevto" checked /> DEV.to</label>
+        </fieldset>
+        <label class="field-label" for="keywordsInput">Keywords</label>
+        <input type="text" id="keywordsInput" placeholder="ransomware, CVE, Linux" aria-describedby="keywordHelp" />
+        <p id="keywordHelp" class="help">Separate terms with commas. Any title matching a term is included. Leave empty to include all titles.</p>
+        <div class="settings-actions">
+          <button id="saveBtn" type="button">Save settings</button>
+          <button id="resetBtn" class="danger" type="button">Reset</button>
+        </div>
+        <p id="settingsMessage" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
   <script src="popup.js"></script>
 </body>
 </html>
