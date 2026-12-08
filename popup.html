@@ -7,8 +7,8 @@
     :root {
       color-scheme: dark;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0b1220;
-      color: #f8fafc;
+      background: #171946;
+      color: #f7f7ff;
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -20,7 +20,7 @@
       overflow: hidden;
       margin: 0;
       padding: 16px;
-      background: radial-gradient(ellipse at top left, #172b46 0, #0b1220 48%);
+      background: radial-gradient(ellipse at top left, #292b63 0, #171946 48%, #0f1033 100%);
     }
     header {
       display: flex;
@@ -30,7 +30,7 @@
       gap: 12px;
       padding-bottom: 14px;
       margin-bottom: 14px;
-      border-bottom: 1px solid #243247;
+      border-bottom: 1px solid #34375f;
     }
     .brand {
       display: flex;
@@ -42,18 +42,16 @@
       width: 38px;
       height: 38px;
       flex: 0 0 auto;
-      border-radius: 11px;
-      box-shadow: 0 4px 14px #0005;
     }
     h1 {
       margin: 0;
-      color: #e8f4ff;
+      color: #f7f7ff;
       font-size: 15px;
       letter-spacing: 0.01em;
     }
     .tagline {
       margin: 3px 0 0;
-      color: #94a3b8;
+      color: #aaaed1;
       font-size: 10px;
     }
     .header-actions {
@@ -69,7 +67,7 @@
       padding: 7px 10px;
       border: 1px solid transparent;
       border-radius: 8px;
-      background: #1677d2;
+      background: #41478f;
       color: #fff;
       font: inherit;
       font-size: 11px;
@@ -77,27 +75,27 @@
       cursor: pointer;
       transition: background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
     }
-    button:hover:not(:disabled) { background: #2089e8; }
+    button:hover:not(:disabled) { background: #5157a3; }
     button:active:not(:disabled) { transform: translateY(1px); }
     button:focus-visible,
     a:focus-visible,
     input:focus-visible {
-      outline: 2px solid #7dd3fc;
+      outline: 2px solid #aeb3ff;
       outline-offset: 2px;
     }
     button:disabled {
-      background: #475569;
+      background: #3f416f;
       cursor: not-allowed;
       opacity: 0.75;
     }
     button.secondary {
-      border-color: #334155;
-      background: #1b293c;
-      color: #d7e2ef;
+      border-color: #34375f;
+      background: #20224f;
+      color: #dfe1f5;
     }
     button.secondary:hover:not(:disabled) {
-      border-color: #475d78;
-      background: #293a51;
+      border-color: #51578f;
+      background: #292b63;
     }
     button.danger {
       border-color: #63333b;
@@ -143,7 +141,7 @@
       min-height: 18px;
       margin-bottom: 9px;
       padding: 0 2px;
-      color: #91a1b6;
+      color: #aaaed1;
       font-size: 10px;
     }
     .feed-section {
@@ -154,7 +152,7 @@
     }
     h2 {
       margin: 0;
-      color: #e2eaf5;
+      color: #eeeffc;
       font-size: 13px;
       font-weight: 700;
     }
@@ -164,27 +162,27 @@
       min-height: 0;
       overflow-y: auto;
       padding: 1px 3px 1px 1px;
-      scrollbar-color: #40536d #111c2c;
+      scrollbar-color: #51578f #171946;
       scrollbar-width: thin;
     }
     .item {
       overflow: hidden;
       margin-bottom: 9px;
-      border: 1px solid #26364b;
+      border: 1px solid #34375f;
       border-radius: 10px;
-      background: #142033;
+      background: #20224f;
       transition: border-color 120ms ease, background-color 120ms ease;
     }
     .item:hover {
-      border-color: #3b5978;
-      background: #18283d;
+      border-color: #51578f;
+      background: #292b63;
     }
     .item-thumb {
       display: block;
       width: 100%;
       height: 96px;
-      border-bottom: 1px solid #26364b;
-      background: #0b1524;
+      border-bottom: 1px solid #34375f;
+      background: #0f1033;
       object-fit: cover;
     }
     .item-thumb-fallback {
@@ -194,30 +192,30 @@
     }
     .item-thumb-fallback-dark {
       padding: 8px 12px;
-      background: #0b1220;
+      background: #171946;
       object-fit: contain;
     }
     .item-body { padding: 10px 11px; }
     .item-meta {
       margin-bottom: 5px;
-      color: #91a1b6;
+      color: #aaaed1;
       font-size: 9px;
     }
     .item a {
       display: block;
-      color: #edf5ff;
+      color: #f7f7ff;
       font-size: 11px;
       font-weight: 600;
       line-height: 1.45;
       text-decoration: none;
     }
-    .item a:hover { color: #7dd3fc; }
+    .item a:hover { color: #aeb3ff; }
     .empty {
       padding: 24px 14px;
-      border: 1px dashed #35465d;
+      border: 1px dashed #454873;
       border-radius: 10px;
-      background: #111c2c;
-      color: #a3b1c4;
+      background: #20224f;
+      color: #bfc2df;
       font-size: 11px;
       line-height: 1.5;
       text-align: center;
@@ -232,7 +230,7 @@
     }
     .settings-intro {
       margin: 5px 0 0;
-      color: #91a1b6;
+      color: #aaaed1;
       font-size: 10px;
     }
     .settings-content {
@@ -240,9 +238,9 @@
       min-height: 0;
       overflow-y: auto;
       padding: 14px;
-      border: 1px solid #26364b;
+      border: 1px solid #34375f;
       border-radius: 12px;
-      background: linear-gradient(145deg, #172438, #121d2e);
+      background: linear-gradient(145deg, #292b63, #20224f);
     }
     fieldset {
       display: grid;
@@ -256,7 +254,7 @@
     .field-label {
       width: 100%;
       margin-bottom: 7px;
-      color: #bdc9d8;
+      color: #cfd1e9;
       font-size: 10px;
       font-weight: 650;
     }
@@ -266,10 +264,10 @@
       align-items: center;
       gap: 5px;
       padding: 5px;
-      border: 1px solid #2c3c52;
+      border: 1px solid #34375f;
       border-radius: 8px;
-      background: #0e1929a6;
-      color: #d6e0ed;
+      background: #171946a6;
+      color: #dfe1f5;
       font-size: 9px;
       white-space: nowrap;
       cursor: pointer;
@@ -279,24 +277,24 @@
       height: 14px;
       flex: 0 0 auto;
       margin: 0;
-      accent-color: #38bdf8;
+      accent-color: #858aff;
     }
     .field-label { display: block; }
     input[type="text"] {
       width: 100%;
       min-height: 34px;
       padding: 7px 9px;
-      border: 1px solid #33465f;
+      border: 1px solid #454873;
       border-radius: 8px;
-      background: #0b1524;
-      color: #f8fafc;
+      background: #0f1033;
+      color: #f7f7ff;
       font: inherit;
       font-size: 11px;
     }
-    input[type="text"]::placeholder { color: #718198; }
+    input[type="text"]::placeholder { color: #8f93b9; }
     .help {
       margin: 5px 0 14px;
-      color: #8191a7;
+      color: #aaaed1;
       font-size: 9px;
       line-height: 1.45;
     }
