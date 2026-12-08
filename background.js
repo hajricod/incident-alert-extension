@@ -332,8 +332,15 @@ function markSourceChecked(sourceStatuses, source) {
 }
 
 async function showAlertNotification(sourceName, title, link, imageUrl) {
-  // Make sure this filename matches the actual PNG file in your folder ("icon48.png" or "icon.png")
   const iconPath = chrome.runtime.getURL("icon48.png");
+  const sourceFallbackImages = {
+    "CISA Exploited Vulnerabilities": "notification-cisa.png",
+    "DEV Security News": "notification-dev.png",
+    "The Hacker News": "notification-thn.png"
+  };
+  const fallbackImageUrl = chrome.runtime.getURL(
+    sourceFallbackImages[sourceName] || "icon48.png"
+  );
 
   const baseOptions = {
     type: "basic",
@@ -343,17 +350,31 @@ async function showAlertNotification(sourceName, title, link, imageUrl) {
     priority: 2
   };
   const notificationId = `${Date.now()}_${link}`;
+  const bannerImageUrl = imageUrl || fallbackImageUrl;
 
-  if (imageUrl) {
+  if (bannerImageUrl) {
     try {
       await chrome.notifications.create(notificationId, {
         ...baseOptions,
         type: "image",
-        imageUrl: imageUrl
+        imageUrl: bannerImageUrl
       });
       return;
     } catch (err) {
-      console.warn(`[${sourceName}] Banner image skipped, falling back to basic.`, err);
+      if (bannerImageUrl !== fallbackImageUrl) {
+        try {
+          await chrome.notifications.create(notificationId, {
+            ...baseOptions,
+            type: "image",
+            imageUrl: fallbackImageUrl
+          });
+          return;
+        } catch (fallbackErr) {
+          console.warn(`[${sourceName}] Fallback banner image skipped, using basic notification.`, fallbackErr);
+        }
+      } else {
+        console.warn(`[${sourceName}] Fallback banner image skipped, using basic notification.`, err);
+      }
     }
   }
 
