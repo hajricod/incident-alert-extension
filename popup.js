@@ -9,6 +9,13 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("resetBtn").addEventListener("click", resetExtension);
 });
 
+const SOURCE_FALLBACK_IMAGES = {
+  "CISA Exploited Vulnerabilities": {
+    src: "cisa-logo.png",
+    alt: "Cybersecurity and Infrastructure Security Agency"
+  }
+};
+
 async function showSettings() {
   document.getElementById("dashboardView").hidden = true;
   document.getElementById("dashboardActions").hidden = true;
@@ -101,14 +108,17 @@ function renderFeed(items) {
     const card = document.createElement("div");
     card.className = "item";
 
-    // Render cover image if present and valid HTTP(S) URL
-    if (item.image && item.image.startsWith("http")) {
+    const hasFeedImage = item.image && item.image.startsWith("http");
+    const fallbackImage = SOURCE_FALLBACK_IMAGES[item.source];
+    if (hasFeedImage || fallbackImage) {
       const img = document.createElement("img");
       img.className = "item-thumb";
-      img.src = item.image;
-      img.alt = item.source;
+      img.src = hasFeedImage ? item.image : fallbackImage.src;
+      img.alt = hasFeedImage ? item.source : fallbackImage.alt;
       img.loading = "lazy";
-      // Hide image element cleanly if remote server blocks hotlinking
+      if (!hasFeedImage) {
+        img.classList.add("item-thumb-fallback");
+      }
       img.addEventListener("error", () => {
         img.remove();
       });
