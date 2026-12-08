@@ -13,6 +13,11 @@ const SOURCE_FALLBACK_IMAGES = {
   "CISA Exploited Vulnerabilities": {
     src: "cisa-logo.png",
     alt: "Cybersecurity and Infrastructure Security Agency"
+  },
+  "DEV Security News": {
+    src: "dev-logo.png",
+    alt: "DEV Community",
+    className: "item-thumb-fallback-dark"
   }
 };
 
@@ -62,28 +67,20 @@ function formatPublishedDate(item) {
     return item.time || "";
   }
 
-  const date = new Date(publishedDate);
+  const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(publishedDate);
+  const date = new Date(isDateOnly ? `${publishedDate}T00:00:00` : publishedDate);
   if (Number.isNaN(date.getTime())) {
     return publishedDate;
   }
 
-  const now = new Date();
-  const isToday = date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate();
-
-  if (isToday) {
-    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  }
-
-  if (/^\d{4}-\d{2}-\d{2}$/.test(publishedDate)) {
+  if (isDateOnly) {
     return date.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
   }
 
   return date.toLocaleString([], {
     month: "short",
     day: "numeric",
-    year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
+    year: "numeric",
     hour: "2-digit",
     minute: "2-digit"
   });
@@ -117,7 +114,7 @@ function renderFeed(items) {
       img.alt = hasFeedImage ? item.source : fallbackImage.alt;
       img.loading = "lazy";
       if (!hasFeedImage) {
-        img.classList.add("item-thumb-fallback");
+        img.classList.add(fallbackImage.className || "item-thumb-fallback");
       }
       img.addEventListener("error", () => {
         img.remove();
