@@ -49,6 +49,39 @@ async function loadSettings() {
   document.getElementById("keywordsInput").value = settings.keywords || "";
 }
 
+function formatPublishedDate(item) {
+  const publishedDate = item.publishedDate || item.pubDate || item.published_at || item.dateAdded;
+  if (!publishedDate) {
+    return item.time || "";
+  }
+
+  const date = new Date(publishedDate);
+  if (Number.isNaN(date.getTime())) {
+    return publishedDate;
+  }
+
+  const now = new Date();
+  const isToday = date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+
+  if (isToday) {
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(publishedDate)) {
+    return date.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  return date.toLocaleString([], {
+    month: "short",
+    day: "numeric",
+    year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
 function showSettingsMessage(text, isError) {
   const message = document.getElementById("settingsMessage");
   message.style.color = isError ? "#fca5a5" : "#4ade80";
@@ -87,7 +120,7 @@ function renderFeed(items) {
 
     const meta = document.createElement("div");
     meta.className = "item-meta";
-    meta.textContent = `${item.source} • ${item.time}`;
+    meta.textContent = `${item.source} • ${formatPublishedDate(item)}`;
 
     const link = document.createElement("a");
     link.href = item.link;

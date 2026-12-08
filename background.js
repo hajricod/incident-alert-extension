@@ -98,7 +98,8 @@ function parseRssItems(xmlText) {
     return {
       title: readTag("title"),
       link: readTag("link"),
-      image: imageMatch ? imageMatch[2].trim() : ""
+      image: imageMatch ? imageMatch[2].trim() : "",
+      publishedDate: readTag("pubDate")
     };
   }).filter((item) => item.link);
 }
@@ -109,12 +110,16 @@ function matchesKeyword(title, keywordList) {
 }
 
 function createAlertHistoryItem(source, item) {
+  const publishedDate = item.publishedDate || item.pubDate || item.published_at || item.dateAdded || "";
   return {
     source: source.name,
     title: item.title,
     link: item.link,
     image: item.image,
-    time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    publishedDate,
+    time: publishedDate
+      ? publishedDate
+      : new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
   };
 }
 
@@ -155,10 +160,17 @@ async function scanAllSources({ notifyLatestOnReset = false } = {}) {
           throw new Error("Invalid CISA feed format");
         }
         items = data.vulnerabilities
-          .slice(-MAX_ITEMS_PER_SOURCE).reverse().map((vuln) => ({
+          .slice()
+          .sort((a, b) => {
+            const aDate = Date.parse(a.dateAdded || "");
+            const bDate = Date.parse(b.dateAdded || "");
+            return (Number.isNaN(bDate) ? 0 : bDate) - (Number.isNaN(aDate) ? 0 : aDate);
+          })
+          .slice(0, MAX_ITEMS_PER_SOURCE).map((vuln) => ({
             title: `${vuln.cveID}: ${vuln.vulnerabilityName} (${vuln.vendorProject})`,
             link: buildUrl("https:", "nvd" + ".nist.gov", "/vuln/detail/" + vuln.cveID),
-            image: ""
+            image: "",
+            publishedDate: vuln.dateAdded || ""
           }));
       } else if (source.type === "hn-json") {
         const ids = await safeFetchJson(endpoint);
@@ -173,7 +185,8 @@ async function scanAllSources({ notifyLatestOnReset = false } = {}) {
             items = [{
               title: item.title,
               link: item.url || buildUrl("https:", "news" + ".ycombinator.com", "/item?id=" + latestId),
-              image: ""
+              image: "",
+              publishedDate: item.time ? new Date(item.time * 1000).toISOString() : ""
             }];
           }
         }
@@ -186,7 +199,8 @@ async function scanAllSources({ notifyLatestOnReset = false } = {}) {
           .slice(0, MAX_ITEMS_PER_SOURCE).map((article) => ({
             title: article.title,
             link: article.url,
-            image: article.cover_image || ""
+          image: article.cover_image || "",
+          publishedDate: article.published_at || article.published_timestamp || article.created_at || ""
           }));
       } else if (source.type === "rss-xml") {
         const res = await fetch(endpoint, {
